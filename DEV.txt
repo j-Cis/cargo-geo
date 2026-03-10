@@ -1,0 +1,7 @@
+cargo verify-project
+
+
+cargo metadata --format-version 1 --no-deps
+
+
+cargo read-manifest

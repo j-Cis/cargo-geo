@@ -1,0 +1,63 @@
+[package]
+name = "cargo-geo"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94.0"
+description = "High-performance geographic data converter and RKYV compiler"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/j-Cis/cargo-geo"
+keywords = ["cargo", "geo", "gis", "rkyv", "mapshaper"]
+# Rozszerzone kategorie dla LIB i CLI
+categories = [
+    "science::geo",
+    "development-tools::cargo-plugins",
+    "command-line-utilities",
+    "encoding",
+]
+resolver = "3"
+
+[package.metadata.cargo]
+edition = "2024"
+
+[dependencies]
+# Rdzeń rkyv w nowym stylu TOML 1.1
+rkyv = {
+    version = "0.8.15",
+    features = ["bytecheck", "std"],
+}
+rancor = "0.1.1"
+
+# Przetwarzanie danych (LIB)
+shapefile = "0.7.0"
+geojson = "0.24.2"
+rayon = "1.11.0"      # Do równoległego przetwarzania setek plików
+anyhow = "1.0.102"    # Do wygodnej obsługi błędów
+
+# Zależności tylko dla CLI (opcjonalne)
+clap = { 
+    version = "4.5", 
+    features = ["derive", "cargo"], 
+    optional = true 
+}
+
+[features]
+default = ["cli"]
+cli = ["dep:clap"]
+
+[lib]
+name = "lib_geo"
+path = "src/lib/mod.rs"
+
+[[bin]]
+name = "cargo-geo"
+path = "src/main.rs"
+required-features = ["cli"]
+
+# Nowość 1.94: linty bezpośrednio w Cargo.toml
+[lints.rust]
+unsafe_code = "forbid"
+unused_imports = "warn"
+
+[lints.clippy]
+pedantic = "warn"
