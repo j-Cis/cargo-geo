@@ -4,7 +4,7 @@ use std::path::Path;
 
 /// Sprawdza, czy projekcja pliku to na pewno WGS84, 
 /// by uniknąć matematycznych anomalii.
-pub fn waliduj_projekcje(sciezka_shp: &Path) -> Result<()> {
+pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
     let sciezka_prj = sciezka_shp.with_extension("prj");
     
     // Jeśli PRJ nie istnieje, pozwalamy przepuścić (często to po prostu WGS84 z góry)

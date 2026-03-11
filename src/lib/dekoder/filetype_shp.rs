@@ -1,7 +1,7 @@
 use crate::dekoder::SurowaGeometria;
 use shapefile::Shape;
 
-pub fn ekstrahuj_geometrie(shape: &Shape) -> Option<SurowaGeometria> {
+pub fn wczytaj(shape: &Shape) -> Option<SurowaGeometria> {
     match shape {
         Shape::Point(p) => Some(SurowaGeometria::Point((p.x, p.y))),
         Shape::Polyline(p) => {

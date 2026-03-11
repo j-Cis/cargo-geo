@@ -2,7 +2,7 @@ use shapefile::dbase::Record;
 use std::collections::HashMap;
 
 /// Wyciąga atrybuty z rekordu bazy dBase (.dbf) i czyści je ze "śmieci".
-pub fn ekstrahuj_atrybuty(record: Record, _kodowanie: &str) -> HashMap<String, String> {
+pub fn wczytaj(record: Record, _kodowanie: &str) -> HashMap<String, String> {
     let mut mapa = HashMap::new();
     
     for (klucz, wartosc) in record {

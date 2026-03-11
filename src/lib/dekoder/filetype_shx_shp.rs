@@ -3,7 +3,7 @@ use std::path::Path;
 
 /// Weryfikuje obecność pliku indeksu (.shx).
 /// Plik ten jest niezbędny dla parsera do szybkiego przeskakiwania po rekordach.
-pub fn waliduj_indeks(sciezka_shp: &Path) -> Result<()> {
+pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
     let sciezka_shx = sciezka_shp.with_extension("shx");
     
     if !sciezka_shx.exists() {

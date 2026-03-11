@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 /// Odczytuje wersję paczki danych z pliku .VERSION.txt (np. "5.0.0-pre9").
-pub fn odczytaj_wersje(sciezka_shp: &Path) -> Option<String> {
+pub fn wczytaj(sciezka_shp: &Path) -> Option<String> {
     // Uwaga: with_extension zamieni "plik.shp" na "plik.VERSION.txt"
     let sciezka_ver = sciezka_shp.with_extension("VERSION.txt");
     

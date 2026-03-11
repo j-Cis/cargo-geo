@@ -1,9 +1,17 @@
-pub mod cpg;
-pub mod dbf;
-pub mod prj;
-pub mod shp;
-pub mod shx;
-pub mod version_txt;
+pub mod filetype_cpg;
+pub mod filetype_dbf_shp;
+pub mod filetype_prj;
+pub mod filetype_shp;
+pub mod filetype_shx_shp;
+pub mod filetype_versiontxt;
+
+// Re-eksport, żeby procesor miał wygodny dostęp pod krótkimi nazwami
+pub use filetype_cpg::wczytaj as wczytaj_cpg;
+pub use filetype_dbf_shp::wczytaj as wczytaj_shpdbf;
+pub use filetype_prj::wczytaj as wczytaj_prj;
+pub use filetype_shp::wczytaj as wczytaj_shp;
+pub use filetype_shx_shp::wczytaj as wczytaj_shpshx;
+pub use filetype_versiontxt::wczytaj as wczytaj_versiontxt;
 
 use anyhow::{Context, Result};
 use std::collections::HashMap;
@@ -27,15 +35,17 @@ pub struct CzytnikGis;
 
 impl CzytnikGis {
     pub fn wczytaj_warstwe(sciezka_bazowa: &Path) -> Result<Vec<SurowyObiekt>> {
-        prj::waliduj_projekcje(sciezka_bazowa)?;
-        shx::waliduj_indeks(sciezka_bazowa)?;
+        // 1. Walidacja z użyciem nowych aliasów
+        wczytaj_prj(sciezka_bazowa)?;
+        wczytaj_shpshx(sciezka_bazowa)?;
         
-        if let Some(_wersja) = version_txt::odczytaj_wersje(sciezka_bazowa) {
-            // Miejsce na logowanie wersji
+        if let Some(_wersja) = wczytaj_versiontxt(sciezka_bazowa) {
+            // logowanie wersji
         }
 
-        let kodowanie = cpg::odczytaj_kodowanie(sciezka_bazowa);
+        let kodowanie = wczytaj_cpg(sciezka_bazowa);
         
+        // 2. Czytanie rdzenia (SHP/DBF)
         let mut reader = shapefile::Reader::from_path(sciezka_bazowa)
             .with_context(|| format!("Nie udało się otworzyć plików SHP/DBF: {}", sciezka_bazowa.display()))?;
 
@@ -43,18 +53,17 @@ impl CzytnikGis {
         let mut uszkodzone = 0;
 
         for result in reader.iter_shapes_and_records() {
-            // Zamiast ? używamy match, żeby nie ubijać całego pliku jednym błędem
             match result {
                 Ok((shape, record)) => {
-                    if let Some(surowa_geometria) = shp::ekstrahuj_geometrie(&shape) {
+                    // 3. Ekstrakcja z użyciem nowych aliasów
+                    if let Some(surowa_geometria) = wczytaj_shp(&shape) {
                         obiekty.push(SurowyObiekt {
                             geometria: surowa_geometria,
-                            atrybuty: dbf::ekstrahuj_atrybuty(record, &kodowanie),
+                            atrybuty: wczytaj_shpdbf(record, &kodowanie),
                         });
                     }
                 }
                 Err(_) => {
-                    // Ignorujemy zepsuty obiekt, ale liczymy go do statystyk
                     uszkodzone += 1;
                 }
             }

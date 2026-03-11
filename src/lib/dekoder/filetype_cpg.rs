@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 /// Odczytuje kodowanie znaków z pliku .cpg. Zwraca nazwę kodowania.
-pub fn odczytaj_kodowanie(sciezka_shp: &Path) -> String {
+pub fn wczytaj(sciezka_shp: &Path) -> String {
     let sciezka_cpg = sciezka_shp.with_extension("cpg");
     
     // Jeśli plik istnieje, czytamy go. Jak nie - zakładamy "UTF-8"
