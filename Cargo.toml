@@ -21,25 +21,19 @@ resolver = "3"
 edition = "2024"
 
 [dependencies]
-# Rdzeń rkyv w nowym stylu TOML 1.1
-rkyv = {
-    version = "0.8.15",
-    features = ["bytecheck", "std"],
-}
+rkyv = { version = "0.8.15", features = ["bytecheck", "std"] }
 rancor = "0.1.1"
 
 # Przetwarzanie danych (LIB)
-shapefile = "0.7.0"
+shapefile = { git = "https://github.com/tmontaigu/shapefile-rs.git" }
 geojson = "0.24.2"
-rayon = "1.11.0"      # Do równoległego przetwarzania setek plików
-anyhow = "1.0.102"    # Do wygodnej obsługi błędów
+rayon = "1.11.0"                                                      # Do równoległego przetwarzania setek plików
+anyhow = "1.0.102"                                                    # Do wygodnej obsługi błędów
 
 # Zależności tylko dla CLI (opcjonalne)
-clap = { 
-    version = "4.5", 
-    features = ["derive", "cargo"], 
-    optional = true 
-}
+clap = { version = "4.5", features = ["derive", "cargo"], optional = true }
+encoding_rs = "0.8.35"
+serde_json = "1.0.149"
 
 [features]
 default = ["cli"]
@@ -54,7 +48,7 @@ name = "cargo-geo"
 path = "src/main.rs"
 required-features = ["cli"]
 
-# Nowość 1.94: linty bezpośrednio w Cargo.toml
+# Nowość 1.94 & TOML1.1: linty bezpośrednio w Cargo.toml
 [lints.rust]
 unsafe_code = "forbid"
 unused_imports = "warn"
