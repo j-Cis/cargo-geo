@@ -4,4 +4,39 @@ cargo run --release -- --dir-maps ./test --select-shp-shx-dbf-prj-cpg-versiontxt
 cargo plot tree --out-file other/f.md --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -s files-first -e "./other/" -e "*.lock" -e "*.gitignore" -e "*.gitkeep"     
 
 
-cargo plot doc --out-dir "other" --out "d" --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -T files-first -e "./other/" -e "*.lock" -e "*.gitignore" -e "*.gitkeep" -e "./test/"                                       
+cargo plot doc --out-dir "other" --out "d" --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -T files-first -e "./other/" -e "*.lock" -e "*.gitignore" -e "*.gitkeep" -e "./test/"         
+
+
+git log --pretty=format:"%h %ad %an %s" --date=iso       
+git log --pretty=format:"%H %ad %s" --date=iso              
+git log --pretty=format:"%H|%ad|%an|%s" --date=iso   
+
+git for-each-ref --sort=taggerdate --format '%(refname:short) %(taggerdate:iso)' refs/tags
+git for-each-ref --format '%(refname:short) %(taggerdate:iso) %(objectname)' refs/tags
+
+git reflog show origin/main --date=iso
+
+git log --pretty=format:"%ad | %h | %an | %s" --date=iso --reverse
+
+
+
+
+
+(
+git log --pretty=format:"%ad | COMMIT | %H | %s" --date=iso
+git for-each-ref --format="%(taggerdate:iso) | TAG | %(objectname) | %(refname:short)" refs/tags
+git reflog show origin/main --date=iso | sed -E 's/^([^ ]+ [^ ]+) .*: (.*)/\1 | PUSH | - | \2/'
+) | sort
+
+
+$log = git log --pretty=format:"%ad | COMMIT | %H | %s" --date=iso
+$tags = git for-each-ref --format="%(taggerdate:iso) | TAG | %(objectname) | %(refname:short)" refs/tags
+$push = git reflog show origin/main --date=iso
+
+$push2 = $push | ForEach-Object {
+    if ($_ -match '^([^ ]+ [^ ]+).+?: (.+)$') {
+        "$($matches[1]) | PUSH | - | $($matches[2])"
+    }
+}
+
+($log + $tags + $push2) | Sort-Object
