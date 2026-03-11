@@ -1,88 +1,133 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
+use lib_geo::GeoProcessor;
+use lib_geo::modele::{Konfiguracja, Projekcja};
 use std::fs;
 use std::path::PathBuf;
-use lib_geo::GeoProcessor;
+
+// Tłumaczymy typy CLI na typy naszej domeny (Separation of Concerns)
+#[derive(ValueEnum, Clone, Debug)]
+enum ArgProjekcja {
+    Wgs84,
+    Dymaxion,
+}
+
+impl From<ArgProjekcja> for Projekcja {
+    fn from(arg: ArgProjekcja) -> Self {
+        match arg {
+            ArgProjekcja::Wgs84 => Projekcja::WGS84,
+            ArgProjekcja::Dymaxion => Projekcja::Dymaxion,
+        }
+    }
+}
 
 #[derive(Parser, Debug)]
-#[command(author, version, about = "Błyskawiczny konwerter map SHP -> RKYV/SVG", long_about = None)]
+#[command(author, version, about = "Kombajn GIS: SHP -> TopoJSON/GeoJSON/RKYV/SVG", long_about = None)]
 struct Args {
-    /// Folder z plikami wejściowymi (.shp)
-    #[arg(short, long, default_value = "./test")]
-    input: PathBuf,
+    #[arg(long, default_value = "./test")]
+    dir_maps: PathBuf,
 
-    /// Folder wyjściowy (jeśli nie podasz, wypluje w tym samym folderze co wejściowy)
-    #[arg(short, long)]
+    #[arg(long)]
     output: Option<PathBuf>,
+
+    // --- SELECT FLAGS ---
+    #[arg(long)]
+    select_shp_shx_dbf: bool,
+    #[arg(long)]
+    select_prj: bool,
+    #[arg(long)]
+    select_cpg: bool,
+    #[arg(long)]
+    select_version_txt: bool,
+
+    // --- MAKE FLAGS ---
+    #[arg(long)]
+    make_geojson: bool,
+    #[arg(long)]
+    make_topojson: bool,
+    #[arg(long)]
+    make_svg_2: bool,
+    #[arg(long)]
+    make_rkyv: bool,
+
+    // --- PROJEKCJE ---
+    #[arg(long, value_enum, default_value_t = ArgProjekcja::Wgs84)]
+    out_proj: ArgProjekcja,
+    #[arg(long, value_enum, default_value_t = ArgProjekcja::Wgs84)]
+    in_proj: ArgProjekcja,
+
+    // --- FALLBACKI ---
+    #[arg(long, default_value = "UTF-8")]
+    in_encoding: String,
+    #[arg(long, default_value = "unknown")]
+    in_version: String,
 }
 
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
+    let folder_wyjsciowy = args.output.unwrap_or_else(|| args.dir_maps.clone());
 
-    let folder_wyjsciowy = args.output.unwrap_or_else(|| args.input.clone());
+    // --- SMART DEFAULTS (Jeśli nie podano flag, aktywuj wszystkie) ---
+    let any_select = args.select_shp_shx_dbf || args.select_prj || args.select_cpg || args.select_version_txt;
+    let any_make = args.make_geojson || args.make_topojson || args.make_svg_2 || args.make_rkyv;
 
-    println!("[*] Uruchamiam nowoczesny konwerter RKYV 0.8.x...");
-    
-    let pelny_folder_we = fs::canonicalize(&args.input).unwrap_or_else(|_| args.input.clone());
-    println!("[*] Skanowanie folderu wejściowego: {}", pelny_folder_we.display());
+    let konf = Konfiguracja {
+        select_shp_shx_dbf: args.select_shp_shx_dbf || !any_select,
+        select_prj: args.select_prj || !any_select,
+        select_cpg: args.select_cpg || !any_select,
+        select_version_txt: args.select_version_txt || !any_select,
+        
+        make_geojson: args.make_geojson || !any_make,
+        make_topojson: args.make_topojson || !any_make,
+        make_svg: args.make_svg_2 || !any_make,
+        make_rkyv: args.make_rkyv || !any_make,
+        
+        out_proj: args.out_proj.into(),
+        in_proj_fallback: args.in_proj.into(),
+        in_encoding_fallback: args.in_encoding,
+        in_version_fallback: args.in_version,
+    };
+
+    println!("[*] Uruchamiam nowoczesny konwerter GIS...");
+    let pelny_folder_we = fs::canonicalize(&args.dir_maps).unwrap_or_else(|_| args.dir_maps.clone());
+    println!("[*] Folder wejściowy: {}", pelny_folder_we.display());
     println!("[*] Folder wyjściowy: {}\n", folder_wyjsciowy.display());
 
-    if !folder_wyjsciowy.exists() {
-        fs::create_dir_all(&folder_wyjsciowy)?;
-    }
+    if !folder_wyjsciowy.exists() { fs::create_dir_all(&folder_wyjsciowy)?; }
 
-    let entries = fs::read_dir(&args.input)?;
+    let entries = fs::read_dir(&args.dir_maps)?;
     let mut pliki_shp = Vec::new();
 
     for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().and_then(|s| s.to_str()) == Some("shp") {
-            let pelna_sciezka = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            let p = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            let pad = "                          "; 
             
-            // Definiujemy wcięcie do wyrównania (szerokość stringa "  [+] Wciągam do kolejki: ")
-            let padding = "                          "; 
+            println!("  [+] Wciągam do kolejki: {} (rdzeń ESRI)", p.display());
             
-            println!("  [+] Wciągam do kolejki: {} (rdzeń ESRI)", pelna_sciezka.display());
-            
-            // 1. Rdzeń zaciągany automatycznie przez bibliotekę shapefile
-            let shx = pelna_sciezka.with_extension("shx");
-            let dbf = pelna_sciezka.with_extension("dbf");
-            
-            if shx.exists() { println!("{}{}", padding, shx.display()); }
-            if dbf.exists() { println!("{}{}", padding, dbf.display()); }
-            
-            // 2. Nasze ekstra pliki analizowane przez dekodery cargo-geo
-            let prj = pelna_sciezka.with_extension("prj");
-            let cpg = pelna_sciezka.with_extension("cpg");
-            let ver = pelna_sciezka.with_extension("VERSION.txt");
-            
-            if prj.exists() || cpg.exists() || ver.exists() {
-                println!("{}  + ekstra metadane (cargo-geo):", padding);
-                if prj.exists() { println!("{}    - {}", padding, prj.display()); }
-                if cpg.exists() { println!("{}    - {}", padding, cpg.display()); }
-                if ver.exists() { println!("{}    - {}", padding, ver.display()); }
+            if konf.select_shp_shx_dbf {
+                let shx = p.with_extension("shx");
+                let dbf = p.with_extension("dbf");
+                if shx.exists() { println!("{}{}", pad, shx.display()); }
+                if dbf.exists() { println!("{}{}", pad, dbf.display()); }
             }
-            println!(); // Pusta linia odstępu dla czytelności
-            
+
+            if konf.select_prj || konf.select_cpg || konf.select_version_txt {
+                println!("{}  + ekstra metadane (zależne od flag):", pad);
+                let prj = p.with_extension("prj");
+                let cpg = p.with_extension("cpg");
+                let ver = p.with_extension("VERSION.txt");
+
+                if konf.select_prj && prj.exists() { println!("{}    - {}", pad, prj.display()); }
+                if konf.select_cpg && cpg.exists() { println!("{}    - {}", pad, cpg.display()); }
+                if konf.select_version_txt && ver.exists() { println!("{}    - {}", pad, ver.display()); }
+            }
+            println!();
             pliki_shp.push(path);
         }
     }
 
-    let ilosc = pliki_shp.len();
-
-    if ilosc == 0 {
-        println!("[!] Nie znaleziono żadnych plików .shp w folderze wejściowym.");
-        return Ok(());
-    }
-
-    println!("[*] Łącznie {} warstw dodanych do kolejki.", ilosc);
-    println!("[*] Rozpoczynam wielowątkową kompilację (Rayon)...\n");
-
-    GeoProcessor::procesuj_paczke(&pliki_shp, &folder_wyjsciowy)?;
-
-    println!("\n========================================");
-    println!("SUKCES! Przygotowano {} warstw.", ilosc);
-    println!("Zapisano do: {}", folder_wyjsciowy.display());
-    println!("========================================");
-
+    if pliki_shp.is_empty() { return Ok(()); }
+    GeoProcessor::procesuj_paczke(&pliki_shp, &folder_wyjsciowy, &konf)?;
     Ok(())
 }
