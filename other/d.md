@@ -1,4 +1,4 @@
-# RAPORT 2026Q1D070W11_Wed11Mar_141031564
+# RAPORT 2026Q1D070W11_Wed11Mar_145145635
 
 **Wywołana komenda:**
 ```bash
@@ -28,12 +28,40 @@ C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot doc --out-dir other --out d --pr
 [KiB 1.540]       │  ├──• 🦀 filetype_geojson.rs
 [  B 457.0]       │  ├──• 🦀 filetype_rkyv.rs
 [KiB 2.094]       │  ├──• 🦀 filetype_svg2.rs
-[KiB 6.559]       │  ├──• 🦀 filetype_topojson.rs
+[KiB 7.408]       │  ├──• 🦀 filetype_topojson.rs
 [  B 368.0]       │  └──• 🦀 mod.rs
                   └──┬ 📂 transformacje
 [  B 460.0]          ├──• 🦀 mod.rs
 [  B 319.0]          ├──• 🦀 proj_dymaxion.rs
 [KiB 1.486]          └──• 🦀 proj_wgs84.rs
+```
+
+## Plik-RustLibPub_03: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_prj.rs`
+
+```rust
+use anyhow::{Result, bail};
+use std::fs;
+use std::path::Path;
+
+/// Sprawdza, czy projekcja pliku to na pewno WGS84,
+/// by uniknąć matematycznych anomalii.
+pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
+    let sciezka_prj = sciezka_shp.with_extension("prj");
+
+    // Jeśli PRJ nie istnieje, pozwalamy przepuścić (często to po prostu WGS84 z góry)
+    if let Ok(zawartosc) = fs::read_to_string(&sciezka_prj) {
+        // Bardzo prosta heurystyka dla WGS84
+        if !zawartosc.contains("WGS_1984") && !zawartosc.contains("WGS 84") {
+            bail!(
+                "Nieobsługiwana projekcja w pliku PRJ: {}. Oczekiwano WGS84.",
+                sciezka_prj.display()
+            );
+        }
+    }
+
+    Ok(())
+}
+
 ```
 
 ## Plik-RustLibPub_06: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_versiontxt.rs`
@@ -60,104 +88,6 @@ pub fn wczytaj(sciezka_shp: &Path) -> Option<String> {
 
 ```
 
-## Plik-RustLibPub_04: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_shp.rs`
-
-```rust
-use crate::dekoder::SurowaGeometria;
-use shapefile::Shape;
-
-#[must_use]
-pub fn wczytaj(shape: &Shape) -> Option<SurowaGeometria> {
-    match shape {
-        Shape::Point(p) => Some(SurowaGeometria::Point((p.x, p.y))),
-        Shape::Polyline(p) => {
-            let parts: Vec<Vec<(f64, f64)>> = p
-                .parts()
-                .iter()
-                .map(|part| part.iter().map(|pt| (pt.x, pt.y)).collect())
-                .collect();
-
-            if parts.len() == 1 {
-                Some(SurowaGeometria::LineString(parts[0].clone()))
-            } else {
-                Some(SurowaGeometria::MultiLineString(parts))
-            }
-        }
-        Shape::Polygon(p) => {
-            let rings: Vec<Vec<(f64, f64)>> = p
-                .rings()
-                .iter()
-                .map(|r| r.points().iter().map(|pt| (pt.x, pt.y)).collect())
-                .collect();
-            Some(SurowaGeometria::Polygon(rings))
-        }
-        Shape::Multipoint(m) => {
-            let points: Vec<(f64, f64)> = m.points().iter().map(|pt| (pt.x, pt.y)).collect();
-            Some(SurowaGeometria::MultiPoint(points))
-        }
-        // Ignorujemy wymiary Z i M (3D), zwracamy None
-        _ => None,
-    }
-}
-
-```
-
-## Plik-RustLibPub_11: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/modele.rs`
-
-```rust
-use rkyv::{Archive, Deserialize, Serialize};
-use std::collections::HashMap;
-
-#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
-pub enum Geometria {
-    Point((f32, f32)),
-    LineString(Vec<(f32, f32)>),
-    Polygon(Vec<Vec<(f32, f32)>>),
-    MultiPoint(Vec<(f32, f32)>),
-    MultiLineString(Vec<Vec<(f32, f32)>>),
-    MultiPolygon(Vec<Vec<Vec<(f32, f32)>>>),
-    // GeometryCollection(Vec<Geometria>),
-}
-
-#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
-pub struct ObiektGeograficzny {
-    pub geometria: Geometria,
-    pub atrybuty: HashMap<String, String>,
-}
-
-#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
-pub struct WarstwaWektorowa {
-    pub id: String,
-    pub obiekty: Vec<ObiektGeograficzny>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Projekcja {
-    WGS84,
-    Dymaxion,
-}
-
-#[allow(clippy::struct_excessive_bools)]
-#[derive(Debug, Clone)]
-pub struct Konfiguracja {
-    pub select_shp_shx_dbf: bool,
-    pub select_prj: bool,
-    pub select_cpg: bool,
-    pub select_versiontxt: bool,
-
-    pub make_geojson: bool,
-    pub make_topojson: bool,
-    pub make_svg: bool,
-    pub make_rkyv: bool,
-
-    pub out_proj: Projekcja,
-    pub in_proj_fallback: Projekcja,
-    pub in_encoding_fallback: String,
-    pub in_version_fallback: String,
-}
-
-```
-
 ## Plik-RustLibPub_08: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/filetype_rkyv.rs`
 
 ```rust
@@ -174,226 +104,6 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
     fs::write(sciezka, bytes)
         .with_context(|| format!("Błąd zapisu pliku RKYV: {}", sciezka.display()))?;
     Ok(())
-}
-
-```
-
-## Plik-RustLibPub_10: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/filetype_topojson.rs`
-
-```rust
-#![allow(clippy::missing_panics_doc)]
-use crate::modele::{Geometria, WarstwaWektorowa};
-use anyhow::{Context, Result};
-use serde_json::json;
-use std::collections::HashMap;
-use std::fs;
-use std::path::Path;
-
-struct ArcBuilder {
-    arcs: Vec<Vec<(i32, i32)>>,
-    // Mapa: (Start, Koniec) -> Indeks Łuku
-    arc_index: HashMap<((i32, i32), (i32, i32)), usize>,
-}
-
-impl ArcBuilder {
-    fn new() -> Self {
-        Self {
-            arcs: Vec::new(),
-            arc_index: HashMap::new(),
-        }
-    }
-
-    fn add_path(&mut self, path: &[(i32, i32)]) -> i32 {
-        if path.is_empty() { return 0; }
-        if path.len() == 1 {
-            let idx = self.arcs.len();
-            self.arcs.push(path.to_vec());
-            return idx as i32;
-        }
-
-        let start = *path.first().unwrap();
-        let end = *path.last().unwrap();
-
-        // 1. Sprawdzamy identyczny łuk w tym samym kierunku
-        if let Some(&arc_id) = self.arc_index.get(&(start, end)) {
-            if self.arcs[arc_id] == path {
-                return arc_id as i32;
-            }
-        }
-
-        // 2. Sprawdzamy lustrzane odbicie (wspólna granica z odwrotnego kierunku)
-        if let Some(&arc_id) = self.arc_index.get(&(end, start)) {
-            if self.arcs[arc_id].len() == path.len() {
-                let is_reverse = self.arcs[arc_id].iter().eq(path.iter().rev());
-                if is_reverse {
-                    // W TopoJSON indeksy ujemne to odwrócone łuki: ~id to to samo co (!id) w Ruście
-                    return !(arc_id as i32);
-                }
-            }
-        }
-
-        // 3. Dodajemy nowy unikalny łuk
-        let new_idx = self.arcs.len();
-        self.arcs.push(path.to_vec());
-        self.arc_index.insert((start, end), new_idx);
-        
-        new_idx as i32
-    }
-}
-
-// Funkcja aplikująca kodowanie Delta (tylko różnice między punktami)
-fn delta_encode(points: &[(i32, i32)]) -> Vec<[i32; 2]> {
-    let mut delta = Vec::with_capacity(points.len());
-    let mut px = 0;
-    let mut py = 0;
-    for &(x, y) in points {
-        delta.push([x - px, y - py]);
-        px = x;
-        py = y;
-    }
-    delta
-}
-
-pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
-    if warstwa.obiekty.is_empty() { return Ok(()); }
-
-    // --- KROK 1: Obliczanie Bounding Box (BBox) ---
-    let mut min_x = f32::MAX; let mut min_y = f32::MAX;
-    let mut max_x = f32::MIN; let mut max_y = f32::MIN;
-
-    let mut update_bounds = |x: f32, y: f32| {
-        if x < min_x { min_x = x; } if y < min_y { min_y = y; }
-        if x > max_x { max_x = x; } if y > max_y { max_y = y; }
-    };
-
-    for obiekt in &warstwa.obiekty {
-        match &obiekt.geometria {
-            Geometria::Point(p) => update_bounds(p.0, p.1),
-            Geometria::LineString(pts) | Geometria::MultiPoint(pts) => {
-                for p in pts { update_bounds(p.0, p.1); }
-            },
-            Geometria::Polygon(rings) | Geometria::MultiLineString(rings) => {
-                for r in rings { for p in r { update_bounds(p.0, p.1); } }
-            },
-            Geometria::MultiPolygon(polys) => {
-                for poly in polys { for r in poly { for p in r { update_bounds(p.0, p.1); } } }
-            },
-        }
-    }
-
-    // --- KROK 2: Parametry Kwantyzacji ---
-    let quantize_factor = 999_999.0; // Siatka milionowa (od 0 do 999 999) (TopoJSON)
-    let scale_x = if max_x > min_x { (max_x - min_x) / quantize_factor } else { 1.0 };
-    let scale_y = if max_y > min_y { (max_y - min_y) / quantize_factor } else { 1.0 };
-
-    let quantize = |x: f32, y: f32| -> (i32, i32) {
-        (
-            ((x - min_x) / scale_x).round() as i32,
-            ((y - min_y) / scale_y).round() as i32
-        )
-    };
-
-    // Helper do kwantyzacji i usuwania zduplikowanych punktów po kwantyzacji
-    let quantize_line = |line: &[(f32, f32)]| -> Vec<(i32, i32)> {
-        let mut q_line = Vec::with_capacity(line.len());
-        for p in line {
-            let qp = quantize(p.0, p.1);
-            if q_line.last() != Some(&qp) { q_line.push(qp); }
-        }
-        q_line
-    };
-
-    // --- KROK 3: Budowanie Topologii ---
-    let mut builder = ArcBuilder::new();
-    let mut geometries = Vec::new();
-
-    for obiekt in &warstwa.obiekty {
-        let mut geom_obj = match &obiekt.geometria {
-            Geometria::Point(p) => {
-                let qp = quantize(p.0, p.1);
-                json!({"type": "Point", "coordinates": [qp.0, qp.1]})
-            },
-            Geometria::MultiPoint(pts) => {
-                let q_pts = quantize_line(pts);
-                json!({"type": "MultiPoint", "coordinates": delta_encode(&q_pts)})
-            },
-            Geometria::LineString(pts) => {
-                let arc_idx = builder.add_path(&quantize_line(pts));
-                json!({"type": "LineString", "arcs": [arc_idx]})
-            },
-            Geometria::MultiLineString(lines) => {
-                let arcs: Vec<Vec<i32>> = lines.iter()
-                    .map(|line| vec![builder.add_path(&quantize_line(line))])
-                    .collect();
-                json!({"type": "MultiLineString", "arcs": arcs})
-            },
-            Geometria::Polygon(rings) => {
-                let arcs: Vec<Vec<i32>> = rings.iter()
-                    .map(|ring| vec![builder.add_path(&quantize_line(ring))])
-                    .collect();
-                json!({"type": "Polygon", "arcs": arcs})
-            },
-            Geometria::MultiPolygon(polys) => {
-                let arcs: Vec<Vec<Vec<i32>>> = polys.iter()
-                    .map(|poly| poly.iter().map(|ring| vec![builder.add_path(&quantize_line(ring))]).collect())
-                    .collect();
-                json!({"type": "MultiPolygon", "arcs": arcs})
-            },
-        };
-
-        if let Some(obj) = geom_obj.as_object_mut() {
-            obj.insert("properties".to_string(), json!(obiekt.atrybuty));
-        }
-        geometries.push(geom_obj);
-    }
-
-    // --- KROK 4: Delta Encoding łuków przed zapisem ---
-    let mut encoded_arcs = Vec::with_capacity(builder.arcs.len());
-    for arc in &builder.arcs {
-        encoded_arcs.push(delta_encode(arc));
-    }
-
-    let topojson = json!({
-        "type": "Topology",
-        "transform": {
-            "scale": [scale_x, scale_y],
-            "translate": [min_x, min_y]
-        },
-        "objects": {
-            &warstwa.id: {
-                "type": "GeometryCollection",
-                "geometries": geometries
-            }
-        },
-        "arcs": encoded_arcs
-    });
-
-    let file = fs::File::create(sciezka).context("Błąd tworzenia pliku TopoJSON")?;
-    serde_json::to_writer(file, &topojson).context("Błąd zapisu TopoJSON")?;
-
-    Ok(())
-}
-```
-
-## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/mod.rs`
-
-```rust
-pub mod proj_dymaxion;
-pub mod proj_wgs84;
-
-use crate::dekoder::SurowaGeometria;
-use crate::modele::{Geometria, Projekcja};
-
-pub struct Transformator;
-
-impl Transformator {
-    #[must_use]
-    pub fn przelicz_geometrie(surowa: &SurowaGeometria, projekcja: Projekcja) -> Geometria {
-        match projekcja {
-            Projekcja::WGS84 => proj_wgs84::normalizuj(surowa),
-            Projekcja::Dymaxion => proj_dymaxion::normalizuj(surowa),
-        }
-    }
 }
 
 ```
@@ -464,43 +174,371 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
 
 ```
 
-## Plik-RustLibPub_13: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/proj_dymaxion.rs`
+## Plik-RustLibPub_07: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/filetype_geojson.rs`
 
 ```rust
-use crate::dekoder::SurowaGeometria;
-use crate::modele::Geometria;
+use crate::modele::{Geometria, WarstwaWektorowa};
+use anyhow::{Context, Result};
+use serde_json::json;
+use std::fs;
+use std::path::Path;
 
-/// Zaawansowany rzut Dymaxion (Fuller).
-/// Rozkłada kulę ziemską na dwudziestościan foremny.
-#[must_use]
-pub fn normalizuj(_surowa: &SurowaGeometria) -> Geometria {
-    unimplemented!("Matematyka rzutu Fullera jest w trakcie implementacji!");
+pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
+    // Transformujemy nasz model Geometrii bezpośrednio na JSON z Serde
+    let mut features = Vec::new();
+
+    for obiekt in &warstwa.obiekty {
+        let geom_json = match &obiekt.geometria {
+            Geometria::Point(p) => json!({"type": "Point", "coordinates": [p.0, p.1]}),
+            Geometria::LineString(pts) => json!({"type": "LineString", "coordinates": pts}),
+            Geometria::Polygon(rings) => json!({"type": "Polygon", "coordinates": rings}),
+            Geometria::MultiPoint(pts) => json!({"type": "MultiPoint", "coordinates": pts}),
+            Geometria::MultiLineString(lines) => {
+                json!({"type": "MultiLineString", "coordinates": lines})
+            }
+            Geometria::MultiPolygon(polys) => json!({"type": "MultiPolygon", "coordinates": polys}),
+            //Geometria::GeometryCollection(_) => json!({}), // Puste dla uproszczenia w tym bloku
+        };
+
+        features.push(json!({
+            "type": "Feature",
+            "properties": obiekt.atrybuty,
+            "geometry": geom_json
+        }));
+    }
+
+    let geojson = json!({
+        "type": "FeatureCollection",
+        "features": features
+    });
+
+    // Zapis do pliku
+    let file = fs::File::create(sciezka).context("Błąd tworzenia pliku GeoJSON")?;
+    serde_json::to_writer(file, &geojson).context("Błąd zapisu JSON")?;
+
+    Ok(())
 }
 
 ```
 
-## Plik-RustBin_01: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/main.rs`
+## Plik-RustLibPub_10: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/filetype_topojson.rs`
 
 ```rust
-// use std::env;
+#![allow(clippy::missing_panics_doc)]
+use crate::modele::{Geometria, WarstwaWektorowa};
+use anyhow::{Context, Result};
+use serde_json::json;
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
 
-mod cli;
-// mod tui; // <- odkomentujesz, jak będziesz dodawał terminalowy interfejs graficzny!
+// --- 1. ArcBuilder (Twoja sprawdzona logika dedyplikacji) ---
+struct ArcBuilder {
+    arcs: Vec<Vec<(i32, i32)>>,
+    arc_index: HashMap<((i32, i32), (i32, i32)), usize>,
+}
 
-fn main() -> anyhow::Result<()> {
-    // [QoL Fix]: Jeśli uruchomiono binarkę bez żadnych argumentów (czyli tablica args ma tylko 1 element: ścieżkę do pliku .exe)
-    // pomijamy walidację Clapa i (docelowo) odpalamy TUI.
-    // let args: Vec<String> = env::args().collect();
+impl ArcBuilder {
+    fn new() -> Self {
+        Self { arcs: Vec::new(), arc_index: HashMap::new() }
+    }
 
-    // if args.len() <= 1 {
-    //     println!("[*] Tryb interaktywny (TUI) nie jest jeszcze zaimplementowany.");
-    //     println!("[*] Użyj 'cargo-geo --help' aby zobaczyć listę flag, lub uruchom program normalnie z argumentami.");
-    //     // tui::run_tui()?;
-    //     return Ok(());
-    // }
+    fn add_segment(&mut self, segment: Vec<(i32, i32)>) -> i32 {
+        if segment.len() < 2 { return 0; }
+        let start = *segment.first().unwrap();
+        let end = *segment.last().unwrap();
 
-    // Jeśli są argumenty, pozwalamy modułowi CLI i bibliotece clap przejąć stery
-    cli::run_cli()
+        // Sprawdzamy identyczny kierunek
+        if let Some(&id) = self.arc_index.get(&(start, end)) {
+            if self.arcs[id] == segment { return id as i32; }
+        }
+        // Sprawdzamy lustrzane odbicie (Mapshaper: arcId = ~arcId)
+        if let Some(&id) = self.arc_index.get(&(end, start)) {
+            if self.arcs[id].len() == segment.len() {
+                if self.arcs[id].iter().eq(segment.iter().rev()) {
+                    return !(id as i32); 
+                }
+            }
+        }
+
+        let new_idx = self.arcs.len();
+        self.arcs.push(segment);
+        self.arc_index.insert((start, end), new_idx);
+        new_idx as i32
+    }
+}
+
+fn delta_encode(points: &[(i32, i32)]) -> Vec<[i32; 2]> {
+    let mut delta = Vec::with_capacity(points.len());
+    let (mut px, mut py) = (0, 0);
+    for &(x, y) in points {
+        delta.push([x - px, y - py]);
+        px = x; py = y;
+    }
+    delta
+}
+
+pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
+    if warstwa.obiekty.is_empty() { return Ok(()); }
+
+    // --- KROK 1: Wyznaczanie BBox ---
+    let mut min_x = f32::MAX; let mut min_y = f32::MAX;
+    let mut max_x = f32::MIN; let mut max_y = f32::MIN;
+    for obiekt in &warstwa.obiekty {
+        let mut upd = |p: (f32, f32)| {
+            if p.0 < min_x { min_x = p.0; } if p.1 < min_y { min_y = p.1; }
+            if p.0 > max_x { max_x = p.0; } if p.1 > max_y { max_y = p.1; }
+        };
+        match &obiekt.geometria {
+            Geometria::Point(p) => upd(*p),
+            Geometria::MultiPoint(pts) | Geometria::LineString(pts) => pts.iter().for_each(|p| upd(*p)),
+            Geometria::Polygon(rs) | Geometria::MultiLineString(rs) => rs.iter().flatten().for_each(|p| upd(*p)),
+            Geometria::MultiPolygon(ps) => ps.iter().flatten().flatten().for_each(|p| upd(*p)),
+        }
+    }
+
+    // --- KROK 2: Kwantyzacja (Siatka Milionowa) ---
+    let q_factor = 999_999.0;
+    let scale_x = if max_x > min_x { (max_x - min_x) / q_factor } else { 1.0 };
+    let scale_y = if max_y > min_y { (max_y - min_y) / q_factor } else { 1.0 };
+    let q = |p: (f32, f32)| -> (i32, i32) {
+        (((p.0 - min_x) / scale_x).round() as i32, ((p.1 - min_y) / scale_y).round() as i32)
+    };
+
+    // --- KROK 3: Analiza Węzłów (Sekret Mapshapera) ---
+    // Liczymy ile razy dany punkt pojawia się w całej mapie.
+    let mut point_usage: HashMap<(i32, i32), u32> = HashMap::new();
+    
+    // Najpierw przygotujemy wszystkie linie w formie skwantowanej
+    let mut all_q_lines: Vec<Vec<(i32, i32)>> = Vec::new();
+    for obiekt in &warstwa.obiekty {
+        let raw_lines = match &obiekt.geometria {
+            Geometria::LineString(pts) => vec![pts.clone()],
+            Geometria::MultiLineString(ls) | Geometria::Polygon(ls) => ls.clone(),
+            Geometria::MultiPolygon(mp) => mp.iter().flatten().cloned().collect(),
+            _ => continue,
+        };
+        for line in raw_lines {
+            let mut q_line = Vec::new();
+            for p in line {
+                let qp = q(p);
+                if q_line.last() != Some(&qp) {
+                    q_line.push(qp);
+                    *point_usage.entry(qp).or_insert(0) += 1;
+                }
+            }
+            // Ważne: Punkty startowe i końcowe ZAWSZE są węzłami (wymusza cięcie)
+            if let Some(&f) = q_line.first() { *point_usage.entry(f).or_insert(0) += 100; }
+            if let Some(&l) = q_line.last() { *point_usage.entry(l).or_insert(0) += 100; }
+            all_q_lines.push(q_line);
+        }
+    }
+
+    // --- KROK 4: Budowanie Topologii (Cięcie linii na łuki w węzłach) ---
+    let mut builder = ArcBuilder::new();
+    let mut line_ptr = 0;
+
+    let mut process_line = |line: &[(i32, i32)]| -> Vec<i32> {
+        let mut arc_ids = Vec::new();
+        let mut current_arc = Vec::new();
+
+        for (i, &pt) in line.iter().enumerate() {
+            current_arc.push(pt);
+            // Tniemy, jeśli to węzeł (użyty przez >1 linię) i nie jest to początek segmentu
+            let is_node = *point_usage.get(&pt).unwrap_or(&0) > 1;
+            if is_node && current_arc.len() > 1 {
+                arc_ids.push(builder.add_segment(current_arc.clone()));
+                current_arc = vec![pt]; // Zaczynamy nowy łuk od tego samego punktu
+            }
+        }
+        if current_arc.len() > 1 {
+            arc_ids.push(builder.add_segment(current_arc));
+        }
+        arc_ids
+    };
+
+    let mut geometries = Vec::new();
+    for obiekt in &warstwa.obiekty {
+        let mut geom_obj = match &obiekt.geometria {
+            Geometria::Point(p) => json!({"type": "Point", "coordinates": [q(*p).0, q(*p).1]}),
+            Geometria::MultiPoint(pts) => {
+                let q_pts: Vec<[i32; 2]> = pts.iter().map(|&p| [q(p).0, q(p).1]).collect();
+                json!({"type": "MultiPoint", "coordinates": q_pts})
+            },
+            Geometria::LineString(_) => {
+                let ids = process_line(&all_q_lines[line_ptr]); line_ptr += 1;
+                json!({"type": "LineString", "arcs": ids})
+            },
+            Geometria::MultiLineString(lines) => {
+                let mut multi_arcs = Vec::new();
+                for _ in lines { multi_arcs.push(process_line(&all_q_lines[line_ptr])); line_ptr += 1; }
+                json!({"type": "MultiLineString", "arcs": multi_arcs})
+            },
+            Geometria::Polygon(rings) => {
+                let mut poly_arcs = Vec::new();
+                for _ in rings { poly_arcs.push(process_line(&all_q_lines[line_ptr])); line_ptr += 1; }
+                json!({"type": "Polygon", "arcs": poly_arcs})
+            },
+            Geometria::MultiPolygon(polys) => {
+                let mut mp_arcs = Vec::new();
+                for poly in polys {
+                    let mut poly_arcs = Vec::new();
+                    for _ in poly { poly_arcs.push(process_line(&all_q_lines[line_ptr])); line_ptr += 1; }
+                    mp_arcs.push(poly_arcs);
+                }
+                json!({"type": "MultiPolygon", "arcs": mp_arcs})
+            },
+        };
+
+        if let Some(obj) = geom_obj.as_object_mut() {
+            obj.insert("properties".to_string(), json!(obiekt.atrybuty));
+        }
+        geometries.push(geom_obj);
+    }
+
+    // --- KROK 5: Delta Encoding i Zapis ---
+    let mut encoded_arcs = Vec::new();
+    for arc in &builder.arcs { encoded_arcs.push(delta_encode(arc)); }
+
+    let topojson = json!({
+        "type": "Topology",
+        "transform": { "scale": [scale_x, scale_y], "translate": [min_x, min_y] },
+        "objects": { &warstwa.id: { "type": "GeometryCollection", "geometries": geometries } },
+        "arcs": encoded_arcs
+    });
+
+    let file = fs::File::create(sciezka).context("Błąd tworzenia pliku TopoJSON")?;
+    serde_json::to_writer(file, &topojson).context("Błąd zapisu TopoJSON")?;
+    Ok(())
+}
+```
+
+## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/mod.rs`
+
+```rust
+pub mod filetype_geojson;
+pub mod filetype_rkyv;
+pub mod filetype_svg2;
+pub mod filetype_topojson;
+
+// Re-eksport, żeby procesor miał wygodny dostęp, krótkimi nazwami
+pub use filetype_geojson::zapisz as zapisz_geojson;
+pub use filetype_rkyv::zapisz as zapisz_rkyv;
+pub use filetype_svg2::zapisz as zapisz_svg;
+pub use filetype_topojson::zapisz as zapisz_topojson;
+
+```
+
+## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/mod.rs`
+
+```rust
+#![allow(clippy::cast_possible_truncation)]
+#![allow(clippy::missing_errors_doc)]
+
+pub mod dekoder;
+pub mod enkoder;
+pub mod modele;
+pub mod procesor;
+pub mod transformacje;
+
+pub use procesor::GeoProcessor;
+
+```
+
+## Plik-RustLibPub_01: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_cpg.rs`
+
+```rust
+use std::fs;
+use std::path::Path;
+
+/// Odczytuje kodowanie znaków z pliku .cpg. Zwraca nazwę kodowania.
+#[must_use]
+pub fn wczytaj(sciezka_shp: &Path) -> String {
+    let sciezka_cpg = sciezka_shp.with_extension("cpg");
+
+    // Jeśli plik istnieje, czytamy go. Jak nie - zakładamy "UTF-8"
+    if let Ok(zawartosc) = fs::read_to_string(sciezka_cpg) {
+        zawartosc.trim().to_string()
+    } else {
+        "UTF-8".to_string()
+    }
+}
+
+```
+
+## Plik-RustLibPub_12: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/procesor.rs`
+
+```rust
+use crate::dekoder::CzytnikGis;
+use crate::enkoder::{zapisz_geojson, zapisz_rkyv, zapisz_svg, zapisz_topojson};
+use crate::modele::{Konfiguracja, ObiektGeograficzny, WarstwaWektorowa};
+use crate::transformacje::Transformator;
+
+use anyhow::Result;
+use rayon::prelude::*;
+use std::path::{Path, PathBuf};
+
+pub struct GeoProcessor;
+
+impl GeoProcessor {
+    pub fn procesuj_paczke(sciezki: &[PathBuf], dir_out: &Path, konf: &Konfiguracja) -> Result<()> {
+        sciezki.par_iter().for_each(|sciezka| {
+            // Zmiana: Bezpieczne wyciągnięcie nazwy pliku bez unwrap()
+            let nazwa = sciezka.file_stem().map_or_else(
+                || "nieznany_plik".to_string(),
+                |s| s.to_string_lossy().to_string(),
+            );
+
+            match Self::procesuj_pojedynczy_plik(sciezka, dir_out, konf) {
+                // Zmiana: Nowoczesne zmienne wewnątrz stringa (zgodnie z zaleceniami Clippy)
+                Ok(ilosc) => println!("  [✓] Zakończono: {nazwa:<35} (Zapisano obiektów: {ilosc})"),
+                Err(e) => eprintln!("  [!] Błąd konwersji {}: {e:#}", sciezka.display()),
+            }
+        });
+        Ok(())
+    }
+
+    fn procesuj_pojedynczy_plik(path: &Path, dir_out: &Path, konf: &Konfiguracja) -> Result<usize> {
+        let stem = path.file_stem().unwrap().to_string_lossy();
+
+        // Odczyt z wykorzystaniem konfiguracji
+        let surowe_obiekty = CzytnikGis::wczytaj_warstwe(path, konf)?;
+        let ilosc_obiektow = surowe_obiekty.len();
+
+        if ilosc_obiektow == 0 {
+            return Ok(0);
+        } // Zabezpieczenie na wyłączony rdzeń
+
+        // Transformacja matematyczna używa docelowej projekcji z CLI
+        let mut obiekty_gotowe = Vec::with_capacity(ilosc_obiektow);
+        for surowy in surowe_obiekty {
+            obiekty_gotowe.push(ObiektGeograficzny {
+                geometria: Transformator::przelicz_geometrie(&surowy.geometria, konf.out_proj),
+                atrybuty: surowy.atrybuty,
+            });
+        }
+
+        let warstwa = WarstwaWektorowa {
+            id: stem.to_string(),
+            obiekty: obiekty_gotowe,
+        };
+
+        // Enkodery generują pliki TYLKO gdy flaga na to zezwala
+        if konf.make_rkyv {
+            zapisz_rkyv(&warstwa, &dir_out.join(format!("{stem}.rkyv")))?;
+        }
+        if konf.make_svg {
+            zapisz_svg(&warstwa, &dir_out.join(format!("{stem}.svg")))?;
+        }
+        if konf.make_geojson {
+            zapisz_geojson(&warstwa, &dir_out.join(format!("{stem}.geojson")))?;
+        }
+        if konf.make_topojson {
+            zapisz_topojson(&warstwa, &dir_out.join(format!("{stem}.topojson")))?;
+        }
+
+        Ok(ilosc_obiektow)
+    }
 }
 
 ```
@@ -578,143 +616,51 @@ pub struct Args {
 
 ```
 
-## Plik-RustLibPub_07: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/filetype_geojson.rs`
+## Plik-RustLibPub_02: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_dbf_shp.rs`
 
 ```rust
-use crate::modele::{Geometria, WarstwaWektorowa};
-use anyhow::{Context, Result};
-use serde_json::json;
-use std::fs;
-use std::path::Path;
+use shapefile::dbase::Record;
+use std::collections::HashMap;
 
-pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
-    // Transformujemy nasz model Geometrii bezpośrednio na JSON z Serde
-    let mut features = Vec::new();
-
-    for obiekt in &warstwa.obiekty {
-        let geom_json = match &obiekt.geometria {
-            Geometria::Point(p) => json!({"type": "Point", "coordinates": [p.0, p.1]}),
-            Geometria::LineString(pts) => json!({"type": "LineString", "coordinates": pts}),
-            Geometria::Polygon(rings) => json!({"type": "Polygon", "coordinates": rings}),
-            Geometria::MultiPoint(pts) => json!({"type": "MultiPoint", "coordinates": pts}),
-            Geometria::MultiLineString(lines) => {
-                json!({"type": "MultiLineString", "coordinates": lines})
-            }
-            Geometria::MultiPolygon(polys) => json!({"type": "MultiPolygon", "coordinates": polys}),
-            //Geometria::GeometryCollection(_) => json!({}), // Puste dla uproszczenia w tym bloku
-        };
-
-        features.push(json!({
-            "type": "Feature",
-            "properties": obiekt.atrybuty,
-            "geometry": geom_json
-        }));
-    }
-
-    let geojson = json!({
-        "type": "FeatureCollection",
-        "features": features
-    });
-
-    // Zapis do pliku
-    let file = fs::File::create(sciezka).context("Błąd tworzenia pliku GeoJSON")?;
-    serde_json::to_writer(file, &geojson).context("Błąd zapisu JSON")?;
-
-    Ok(())
-}
-
-```
-
-## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/enkoder/mod.rs`
-
-```rust
-pub mod filetype_geojson;
-pub mod filetype_rkyv;
-pub mod filetype_svg2;
-pub mod filetype_topojson;
-
-// Re-eksport, żeby procesor miał wygodny dostęp, krótkimi nazwami
-pub use filetype_geojson::zapisz as zapisz_geojson;
-pub use filetype_rkyv::zapisz as zapisz_rkyv;
-pub use filetype_svg2::zapisz as zapisz_svg;
-pub use filetype_topojson::zapisz as zapisz_topojson;
-
-```
-
-## Plik-RustLibPub_14: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/proj_wgs84.rs`
-
-```rust
-use crate::dekoder::SurowaGeometria;
-use crate::modele::Geometria;
-
+/// Wyciąga atrybuty z rekordu bazy dBase (.dbf) i czyści je ze "śmieci".
 #[must_use]
-pub fn normalizuj(surowa: &SurowaGeometria) -> Geometria {
-    // Brak sztucznego skalowania! Po prostu konwertujemy f64 na f32
-    let trans = |x: f64, y: f64| -> (f32, f32) {
-        #[allow(clippy::cast_possible_truncation)]
-        (x as f32, y as f32)
-    };
+pub fn wczytaj(record: Record, _kodowanie: &str) -> HashMap<String, String> {
+    let mut mapa = HashMap::new();
 
-    match surowa {
-        SurowaGeometria::Point((x, y)) => Geometria::Point(trans(*x, *y)),
-        SurowaGeometria::LineString(pts) => {
-            Geometria::LineString(pts.iter().map(|(x, y)| trans(*x, *y)).collect())
+    for (klucz, wartosc) in record {
+        // Zamieniamy na stringa i obcinamy białe znaki, które DBF dodaje na siłę
+        let czysta_wartosc = wartosc.to_string().trim().to_string();
+
+        // Nie wrzucamy do GeoJSONa pustych wartości, żeby oszczędzić miejsce
+        if !czysta_wartosc.is_empty() {
+            mapa.insert(klucz, czysta_wartosc);
         }
-        SurowaGeometria::Polygon(rings) => Geometria::Polygon(
-            rings
-                .iter()
-                .map(|r| r.iter().map(|(x, y)| trans(*x, *y)).collect())
-                .collect(),
-        ),
-        SurowaGeometria::MultiPoint(pts) => {
-            Geometria::MultiPoint(pts.iter().map(|(x, y)| trans(*x, *y)).collect())
-        }
-        SurowaGeometria::MultiLineString(lines) => Geometria::MultiLineString(
-            lines
-                .iter()
-                .map(|l| l.iter().map(|(x, y)| trans(*x, *y)).collect())
-                .collect(),
-        ),
-        SurowaGeometria::MultiPolygon(polys) => Geometria::MultiPolygon(
-            polys
-                .iter()
-                .map(|p| {
-                    p.iter()
-                        .map(|r| r.iter().map(|(x, y)| trans(*x, *y)).collect())
-                        .collect()
-                })
-                .collect(),
-        ),
     }
+
+    mapa
 }
 
 ```
 
-## Plik-RustLibPub_05: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_shx_shp.rs`
+## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/mod.rs`
 
 ```rust
-use anyhow::Result;
-use std::path::Path;
+pub mod proj_dymaxion;
+pub mod proj_wgs84;
 
-pub fn wczytaj(sciezka_bazowa: &Path) -> Result<()> {
-    // Zmieniona nazwa argumentu na sciezka_bazowa, by uniknąć konfliktu nazw
-    let sciezka_shx = sciezka_bazowa.with_extension("shx");
-    let sciezka_dbf = sciezka_bazowa.with_extension("dbf");
+use crate::dekoder::SurowaGeometria;
+use crate::modele::{Geometria, Projekcja};
 
-    if !sciezka_shx.exists() {
-        return Err(anyhow::anyhow!(
-            "Brak krytycznego pliku .shx dla {}",
-            sciezka_bazowa.display()
-        ));
+pub struct Transformator;
+
+impl Transformator {
+    #[must_use]
+    pub fn przelicz_geometrie(surowa: &SurowaGeometria, projekcja: Projekcja) -> Geometria {
+        match projekcja {
+            Projekcja::WGS84 => proj_wgs84::normalizuj(surowa),
+            Projekcja::Dymaxion => proj_dymaxion::normalizuj(surowa),
+        }
     }
-    if !sciezka_dbf.exists() {
-        return Err(anyhow::anyhow!(
-            "Brak krytycznego pliku .dbf dla {}",
-            sciezka_bazowa.display()
-        ));
-    }
-
-    Ok(())
 }
 
 ```
@@ -821,6 +767,215 @@ impl CzytnikGis {
 
         Ok(obiekty)
     }
+}
+
+```
+
+## Plik-RustLibPub_13: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/proj_dymaxion.rs`
+
+```rust
+use crate::dekoder::SurowaGeometria;
+use crate::modele::Geometria;
+
+/// Zaawansowany rzut Dymaxion (Fuller).
+/// Rozkłada kulę ziemską na dwudziestościan foremny.
+#[must_use]
+pub fn normalizuj(_surowa: &SurowaGeometria) -> Geometria {
+    unimplemented!("Matematyka rzutu Fullera jest w trakcie implementacji!");
+}
+
+```
+
+## Plik-RustLibPub_14: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/transformacje/proj_wgs84.rs`
+
+```rust
+use crate::dekoder::SurowaGeometria;
+use crate::modele::Geometria;
+
+#[must_use]
+pub fn normalizuj(surowa: &SurowaGeometria) -> Geometria {
+    // Brak sztucznego skalowania! Po prostu konwertujemy f64 na f32
+    let trans = |x: f64, y: f64| -> (f32, f32) {
+        #[allow(clippy::cast_possible_truncation)]
+        (x as f32, y as f32)
+    };
+
+    match surowa {
+        SurowaGeometria::Point((x, y)) => Geometria::Point(trans(*x, *y)),
+        SurowaGeometria::LineString(pts) => {
+            Geometria::LineString(pts.iter().map(|(x, y)| trans(*x, *y)).collect())
+        }
+        SurowaGeometria::Polygon(rings) => Geometria::Polygon(
+            rings
+                .iter()
+                .map(|r| r.iter().map(|(x, y)| trans(*x, *y)).collect())
+                .collect(),
+        ),
+        SurowaGeometria::MultiPoint(pts) => {
+            Geometria::MultiPoint(pts.iter().map(|(x, y)| trans(*x, *y)).collect())
+        }
+        SurowaGeometria::MultiLineString(lines) => Geometria::MultiLineString(
+            lines
+                .iter()
+                .map(|l| l.iter().map(|(x, y)| trans(*x, *y)).collect())
+                .collect(),
+        ),
+        SurowaGeometria::MultiPolygon(polys) => Geometria::MultiPolygon(
+            polys
+                .iter()
+                .map(|p| {
+                    p.iter()
+                        .map(|r| r.iter().map(|(x, y)| trans(*x, *y)).collect())
+                        .collect()
+                })
+                .collect(),
+        ),
+    }
+}
+
+```
+
+## Plik-TomlCargo: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/Cargo.toml`
+
+```toml
+[package]
+name = "cargo-geo"
+version = "0.1.0-alpha.2"
+edition = "2024"
+rust-version = "1.94.0"
+description = "High-performance geographic data converter and RKYV compiler"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/j-Cis/cargo-geo"
+keywords = ["cargo", "geo", "gis", "rkyv", "mapshaper"]
+# Rozszerzone kategorie dla LIB i CLI
+categories = [
+    "science::geo",
+    "development-tools::cargo-plugins",
+    "command-line-utilities",
+    "encoding",
+]
+resolver = "3"
+
+[package.metadata.cargo]
+edition = "2024"
+
+[dependencies]
+rkyv = { version = "0.8.15", features = ["bytecheck", "std"] }
+rancor = "0.1.1"
+
+# Przetwarzanie danych (LIB)
+shapefile = { git = "https://github.com/tmontaigu/shapefile-rs.git" }
+geojson = "0.24.2"
+rayon = "1.11.0"                                                      # Do równoległego przetwarzania setek plików
+anyhow = "1.0.102"                                                    # Do wygodnej obsługi błędów
+
+# Zależności tylko dla CLI (opcjonalne)
+clap = { version = "4.5", features = ["derive", "cargo"], optional = true }
+encoding_rs = "0.8.35"
+serde_json = "1.0.149"
+
+[features]
+default = ["cli"]
+cli = ["dep:clap"]
+
+[lib]
+name = "lib_geo"
+path = "src/lib/mod.rs"
+
+[[bin]]
+name = "cargo-geo"
+path = "src/main.rs"
+required-features = ["cli"]
+
+# Nowość 1.94 & TOML1.1: linty bezpośrednio w Cargo.toml
+[lints.rust]
+unsafe_code = "forbid"
+unused_imports = "warn"
+
+[lints.clippy]
+pedantic = "warn"
+
+```
+
+## Plik-RustBin_01: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/main.rs`
+
+```rust
+// use std::env;
+
+mod cli;
+// mod tui; // <- odkomentujesz, jak będziesz dodawał terminalowy interfejs graficzny!
+
+fn main() -> anyhow::Result<()> {
+    // [QoL Fix]: Jeśli uruchomiono binarkę bez żadnych argumentów (czyli tablica args ma tylko 1 element: ścieżkę do pliku .exe)
+    // pomijamy walidację Clapa i (docelowo) odpalamy TUI.
+    // let args: Vec<String> = env::args().collect();
+
+    // if args.len() <= 1 {
+    //     println!("[*] Tryb interaktywny (TUI) nie jest jeszcze zaimplementowany.");
+    //     println!("[*] Użyj 'cargo-geo --help' aby zobaczyć listę flag, lub uruchom program normalnie z argumentami.");
+    //     // tui::run_tui()?;
+    //     return Ok(());
+    // }
+
+    // Jeśli są argumenty, pozwalamy modułowi CLI i bibliotece clap przejąć stery
+    cli::run_cli()
+}
+
+```
+
+## Plik-RustLibPub_11: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/modele.rs`
+
+```rust
+use rkyv::{Archive, Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+pub enum Geometria {
+    Point((f32, f32)),
+    LineString(Vec<(f32, f32)>),
+    Polygon(Vec<Vec<(f32, f32)>>),
+    MultiPoint(Vec<(f32, f32)>),
+    MultiLineString(Vec<Vec<(f32, f32)>>),
+    MultiPolygon(Vec<Vec<Vec<(f32, f32)>>>),
+    // GeometryCollection(Vec<Geometria>),
+}
+
+#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+pub struct ObiektGeograficzny {
+    pub geometria: Geometria,
+    pub atrybuty: HashMap<String, String>,
+}
+
+#[derive(Archive, Serialize, Deserialize, Debug, Clone)]
+pub struct WarstwaWektorowa {
+    pub id: String,
+    pub obiekty: Vec<ObiektGeograficzny>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Projekcja {
+    WGS84,
+    Dymaxion,
+}
+
+#[allow(clippy::struct_excessive_bools)]
+#[derive(Debug, Clone)]
+pub struct Konfiguracja {
+    pub select_shp_shx_dbf: bool,
+    pub select_prj: bool,
+    pub select_cpg: bool,
+    pub select_versiontxt: bool,
+
+    pub make_geojson: bool,
+    pub make_topojson: bool,
+    pub make_svg: bool,
+    pub make_rkyv: bool,
+
+    pub out_proj: Projekcja,
+    pub in_proj_fallback: Projekcja,
+    pub in_encoding_fallback: String,
+    pub in_version_fallback: String,
 }
 
 ```
@@ -984,111 +1139,28 @@ pub fn run_cli() -> anyhow::Result<()> {
 
 ```
 
-## Plik-RustLibPub_01: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_cpg.rs`
+## Plik-RustLibPub_05: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_shx_shp.rs`
 
 ```rust
-use std::fs;
+use anyhow::Result;
 use std::path::Path;
 
-/// Odczytuje kodowanie znaków z pliku .cpg. Zwraca nazwę kodowania.
-#[must_use]
-pub fn wczytaj(sciezka_shp: &Path) -> String {
-    let sciezka_cpg = sciezka_shp.with_extension("cpg");
+pub fn wczytaj(sciezka_bazowa: &Path) -> Result<()> {
+    // Zmieniona nazwa argumentu na sciezka_bazowa, by uniknąć konfliktu nazw
+    let sciezka_shx = sciezka_bazowa.with_extension("shx");
+    let sciezka_dbf = sciezka_bazowa.with_extension("dbf");
 
-    // Jeśli plik istnieje, czytamy go. Jak nie - zakładamy "UTF-8"
-    if let Ok(zawartosc) = fs::read_to_string(sciezka_cpg) {
-        zawartosc.trim().to_string()
-    } else {
-        "UTF-8".to_string()
+    if !sciezka_shx.exists() {
+        return Err(anyhow::anyhow!(
+            "Brak krytycznego pliku .shx dla {}",
+            sciezka_bazowa.display()
+        ));
     }
-}
-
-```
-
-## Plik-TomlCargo: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/Cargo.toml`
-
-```toml
-[package]
-name = "cargo-geo"
-version = "0.1.0-alpha.1"
-edition = "2024"
-rust-version = "1.94.0"
-description = "High-performance geographic data converter and RKYV compiler"
-license = "MIT OR Apache-2.0"
-readme = "README.md"
-repository = "https://github.com/j-Cis/cargo-geo"
-keywords = ["cargo", "geo", "gis", "rkyv", "mapshaper"]
-# Rozszerzone kategorie dla LIB i CLI
-categories = [
-    "science::geo",
-    "development-tools::cargo-plugins",
-    "command-line-utilities",
-    "encoding",
-]
-resolver = "3"
-
-[package.metadata.cargo]
-edition = "2024"
-
-[dependencies]
-rkyv = { version = "0.8.15", features = ["bytecheck", "std"] }
-rancor = "0.1.1"
-
-# Przetwarzanie danych (LIB)
-shapefile = { git = "https://github.com/tmontaigu/shapefile-rs.git" }
-geojson = "0.24.2"
-rayon = "1.11.0"                                                      # Do równoległego przetwarzania setek plików
-anyhow = "1.0.102"                                                    # Do wygodnej obsługi błędów
-
-# Zależności tylko dla CLI (opcjonalne)
-clap = { version = "4.5", features = ["derive", "cargo"], optional = true }
-encoding_rs = "0.8.35"
-serde_json = "1.0.149"
-
-[features]
-default = ["cli"]
-cli = ["dep:clap"]
-
-[lib]
-name = "lib_geo"
-path = "src/lib/mod.rs"
-
-[[bin]]
-name = "cargo-geo"
-path = "src/main.rs"
-required-features = ["cli"]
-
-# Nowość 1.94 & TOML1.1: linty bezpośrednio w Cargo.toml
-[lints.rust]
-unsafe_code = "forbid"
-unused_imports = "warn"
-
-[lints.clippy]
-pedantic = "warn"
-
-```
-
-## Plik-RustLibPub_03: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_prj.rs`
-
-```rust
-use anyhow::{Result, bail};
-use std::fs;
-use std::path::Path;
-
-/// Sprawdza, czy projekcja pliku to na pewno WGS84,
-/// by uniknąć matematycznych anomalii.
-pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
-    let sciezka_prj = sciezka_shp.with_extension("prj");
-
-    // Jeśli PRJ nie istnieje, pozwalamy przepuścić (często to po prostu WGS84 z góry)
-    if let Ok(zawartosc) = fs::read_to_string(&sciezka_prj) {
-        // Bardzo prosta heurystyka dla WGS84
-        if !zawartosc.contains("WGS_1984") && !zawartosc.contains("WGS 84") {
-            bail!(
-                "Nieobsługiwana projekcja w pliku PRJ: {}. Oczekiwano WGS84.",
-                sciezka_prj.display()
-            );
-        }
+    if !sciezka_dbf.exists() {
+        return Err(anyhow::anyhow!(
+            "Brak krytycznego pliku .dbf dla {}",
+            sciezka_bazowa.display()
+        ));
     }
 
     Ok(())
@@ -1096,121 +1168,44 @@ pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
 
 ```
 
-## Plik-RustLibMod_00: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/mod.rs`
+## Plik-RustLibPub_04: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_shp.rs`
 
 ```rust
-#![allow(clippy::cast_possible_truncation)]
-#![allow(clippy::missing_errors_doc)]
+use crate::dekoder::SurowaGeometria;
+use shapefile::Shape;
 
-pub mod dekoder;
-pub mod enkoder;
-pub mod modele;
-pub mod procesor;
-pub mod transformacje;
-
-pub use procesor::GeoProcessor;
-
-```
-
-## Plik-RustLibPub_12: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/procesor.rs`
-
-```rust
-use crate::dekoder::CzytnikGis;
-use crate::enkoder::{zapisz_geojson, zapisz_rkyv, zapisz_svg, zapisz_topojson};
-use crate::modele::{Konfiguracja, ObiektGeograficzny, WarstwaWektorowa};
-use crate::transformacje::Transformator;
-
-use anyhow::Result;
-use rayon::prelude::*;
-use std::path::{Path, PathBuf};
-
-pub struct GeoProcessor;
-
-impl GeoProcessor {
-    pub fn procesuj_paczke(sciezki: &[PathBuf], dir_out: &Path, konf: &Konfiguracja) -> Result<()> {
-        sciezki.par_iter().for_each(|sciezka| {
-            // Zmiana: Bezpieczne wyciągnięcie nazwy pliku bez unwrap()
-            let nazwa = sciezka.file_stem().map_or_else(
-                || "nieznany_plik".to_string(),
-                |s| s.to_string_lossy().to_string(),
-            );
-
-            match Self::procesuj_pojedynczy_plik(sciezka, dir_out, konf) {
-                // Zmiana: Nowoczesne zmienne wewnątrz stringa (zgodnie z zaleceniami Clippy)
-                Ok(ilosc) => println!("  [✓] Zakończono: {nazwa:<35} (Zapisano obiektów: {ilosc})"),
-                Err(e) => eprintln!("  [!] Błąd konwersji {}: {e:#}", sciezka.display()),
-            }
-        });
-        Ok(())
-    }
-
-    fn procesuj_pojedynczy_plik(path: &Path, dir_out: &Path, konf: &Konfiguracja) -> Result<usize> {
-        let stem = path.file_stem().unwrap().to_string_lossy();
-
-        // Odczyt z wykorzystaniem konfiguracji
-        let surowe_obiekty = CzytnikGis::wczytaj_warstwe(path, konf)?;
-        let ilosc_obiektow = surowe_obiekty.len();
-
-        if ilosc_obiektow == 0 {
-            return Ok(0);
-        } // Zabezpieczenie na wyłączony rdzeń
-
-        // Transformacja matematyczna używa docelowej projekcji z CLI
-        let mut obiekty_gotowe = Vec::with_capacity(ilosc_obiektow);
-        for surowy in surowe_obiekty {
-            obiekty_gotowe.push(ObiektGeograficzny {
-                geometria: Transformator::przelicz_geometrie(&surowy.geometria, konf.out_proj),
-                atrybuty: surowy.atrybuty,
-            });
-        }
-
-        let warstwa = WarstwaWektorowa {
-            id: stem.to_string(),
-            obiekty: obiekty_gotowe,
-        };
-
-        // Enkodery generują pliki TYLKO gdy flaga na to zezwala
-        if konf.make_rkyv {
-            zapisz_rkyv(&warstwa, &dir_out.join(format!("{stem}.rkyv")))?;
-        }
-        if konf.make_svg {
-            zapisz_svg(&warstwa, &dir_out.join(format!("{stem}.svg")))?;
-        }
-        if konf.make_geojson {
-            zapisz_geojson(&warstwa, &dir_out.join(format!("{stem}.geojson")))?;
-        }
-        if konf.make_topojson {
-            zapisz_topojson(&warstwa, &dir_out.join(format!("{stem}.topojson")))?;
-        }
-
-        Ok(ilosc_obiektow)
-    }
-}
-
-```
-
-## Plik-RustLibPub_02: `A:/A-JAN/git-rust/j-Cis/libs-util/cargo-geo/src/lib/dekoder/filetype_dbf_shp.rs`
-
-```rust
-use shapefile::dbase::Record;
-use std::collections::HashMap;
-
-/// Wyciąga atrybuty z rekordu bazy dBase (.dbf) i czyści je ze "śmieci".
 #[must_use]
-pub fn wczytaj(record: Record, _kodowanie: &str) -> HashMap<String, String> {
-    let mut mapa = HashMap::new();
+pub fn wczytaj(shape: &Shape) -> Option<SurowaGeometria> {
+    match shape {
+        Shape::Point(p) => Some(SurowaGeometria::Point((p.x, p.y))),
+        Shape::Polyline(p) => {
+            let parts: Vec<Vec<(f64, f64)>> = p
+                .parts()
+                .iter()
+                .map(|part| part.iter().map(|pt| (pt.x, pt.y)).collect())
+                .collect();
 
-    for (klucz, wartosc) in record {
-        // Zamieniamy na stringa i obcinamy białe znaki, które DBF dodaje na siłę
-        let czysta_wartosc = wartosc.to_string().trim().to_string();
-
-        // Nie wrzucamy do GeoJSONa pustych wartości, żeby oszczędzić miejsce
-        if !czysta_wartosc.is_empty() {
-            mapa.insert(klucz, czysta_wartosc);
+            if parts.len() == 1 {
+                Some(SurowaGeometria::LineString(parts[0].clone()))
+            } else {
+                Some(SurowaGeometria::MultiLineString(parts))
+            }
         }
+        Shape::Polygon(p) => {
+            let rings: Vec<Vec<(f64, f64)>> = p
+                .rings()
+                .iter()
+                .map(|r| r.points().iter().map(|pt| (pt.x, pt.y)).collect())
+                .collect();
+            Some(SurowaGeometria::Polygon(rings))
+        }
+        Shape::Multipoint(m) => {
+            let points: Vec<(f64, f64)> = m.points().iter().map(|pt| (pt.x, pt.y)).collect();
+            Some(SurowaGeometria::MultiPoint(points))
+        }
+        // Ignorujemy wymiary Z i M (3D), zwracamy None
+        _ => None,
     }
-
-    mapa
 }
 
 ```

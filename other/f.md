@@ -1,4 +1,4 @@
-# RAPORT 2026Q1D070W11_Wed11Mar_141044410
+# RAPORT 2026Q1D070W11_Wed11Mar_145139645
 
 **Wywołana komenda:**
 ```bash
@@ -28,7 +28,7 @@ C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot tree --out-file other/f.md --pri
 [KiB 1.540] │     │  ├──• 🦀 filetype_geojson.rs
 [  B 457.0] │     │  ├──• 🦀 filetype_rkyv.rs
 [KiB 2.094] │     │  ├──• 🦀 filetype_svg2.rs
-[KiB 6.559] │     │  ├──• 🦀 filetype_topojson.rs
+[KiB 7.408] │     │  ├──• 🦀 filetype_topojson.rs
 [  B 368.0] │     │  └──• 🦀 mod.rs
             │     └──┬ 📂 transformacje
 [  B 460.0] │        ├──• 🦀 mod.rs
@@ -45,7 +45,7 @@ C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot tree --out-file other/f.md --pri
 [MiB 6.492]    ├──• 📄 ne_10m_coastline.shp
 [KiB 32.39]    ├──• 📄 ne_10m_coastline.shx
 [MiB 7.657]    ├──• 📄 ne_10m_coastline.svg
-[MiB 4.258]    ├──• 📄 ne_10m_coastline.topojson
+[MiB 4.259]    ├──• 📄 ne_10m_coastline.topojson
 [KiB 35.28]    ├──• 🌐 ne_10m_geographic_lines.README.html
 [  B 5.000]    ├──• 📄 ne_10m_geographic_lines.cpg
 [KiB 38.20]    ├──• 📄 ne_10m_geographic_lines.dbf
@@ -66,7 +66,7 @@ C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot tree --out-file other/f.md --pri
 [MiB 2.558]    ├──• 📄 ne_10m_lakes.shp
 [KiB 10.68]    ├──• 📄 ne_10m_lakes.shx
 [MiB 2.997]    ├──• 📄 ne_10m_lakes.svg
-[MiB 3.493]    ├──• 📄 ne_10m_lakes.topojson
+[MiB 3.516]    ├──• 📄 ne_10m_lakes.topojson
 [KiB 43.75]    ├──• 🌐 ne_10m_lakes_australia.README.html
 [  B 12.00]    ├──• 📄 ne_10m_lakes_australia.VERSION.txt
 [  B 5.000]    ├──• 📄 ne_10m_lakes_australia.cpg
