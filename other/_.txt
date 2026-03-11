@@ -1,0 +1,7 @@
+cargo run --release -- --dir-maps ./test --select-shp-shx-dbf-prj-cpg-versiontxt --make-topojson --make-geojson   
+
+
+cargo plot tree --out-file other/f.md --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -s files-first -e "./other/" -e "*.lock" -e "*.gitignore" -e "*.gitkeep"     
+
+
+cargo plot doc --out-dir "other" --out "d" --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -T files-first -e "./other/" -e "*.lock" -e "*.gitignore" -e "*.gitkeep" -e "./test/"                                       
