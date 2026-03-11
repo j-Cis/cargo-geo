@@ -20,23 +20,30 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
 
     for obiekt in &warstwa.obiekty {
         let mut d = String::new();
-        
+
         match &obiekt.geometria {
             Geometria::LineString(pts) => buduj_sciezke(pts, &mut d),
             Geometria::MultiLineString(lines) | Geometria::Polygon(lines) => {
-                for line in lines { buduj_sciezke(line, &mut d); }
-            },
+                for line in lines {
+                    buduj_sciezke(line, &mut d);
+                }
+            }
             Geometria::MultiPolygon(polys) => {
                 for poly in polys {
-                    for ring in poly { buduj_sciezke(ring, &mut d); }
+                    for ring in poly {
+                        buduj_sciezke(ring, &mut d);
+                    }
                 }
-            },
-            _ => {} 
+            }
+            _ => {}
         }
 
         if !d.is_empty() {
             // Zmieniliśmy grubość linii na 0.1, bo nasze płótno jest teraz 360x większe!
-            let _ = writeln!(svg_elements, "<path d=\"{d}\" fill=\"none\" stroke=\"black\" stroke-width=\"0.1\"/>");
+            let _ = writeln!(
+                svg_elements,
+                "<path d=\"{d}\" fill=\"none\" stroke=\"black\" stroke-width=\"0.1\"/>"
+            );
         }
     }
 
@@ -47,6 +54,7 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
 {svg_elements}</svg>"#
     );
 
-    fs::write(sciezka, svg_full).with_context(|| format!("Błąd zapisu SVG: {}", sciezka.display()))?;
+    fs::write(sciezka, svg_full)
+        .with_context(|| format!("Błąd zapisu SVG: {}", sciezka.display()))?;
     Ok(())
 }

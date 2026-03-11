@@ -30,13 +30,13 @@ pub enum Projekcja {
     Dymaxion,
 }
 
-// --- NOWOŚĆ: Obiekt transferu konfiguracji ---
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone)]
 pub struct Konfiguracja {
     pub select_shp_shx_dbf: bool,
     pub select_prj: bool,
     pub select_cpg: bool,
-    pub select_version_txt: bool,
+    pub select_versiontxt: bool,
 
     pub make_geojson: bool,
     pub make_topojson: bool,

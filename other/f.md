@@ -1,42 +1,39 @@
-# RAPORT 2026Q1D070W11_Wed11Mar_111322683
+# RAPORT 2026Q1D070W11_Wed11Mar_124259526
 
 **Wywołana komenda:**
 ```bash
-C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot tree --out-file f.md --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -s files-first
+C:\Users\GEPIDEN\.cargo\bin\cargo-plot.exe plot tree --out-file other/f.md --print-command --watermark none -w binary --weight-precision 5 --no-dir-weight -s files-first -e ./other/ -e *.lock -e *.gitignore -e *.gitkeep
 ```
 
 ```text
-[  B 14.00] ├──• 📄 .gitignore
-[KiB 24.44] ├──• 📄 Cargo.lock
-[KiB 1.437] ├──• ⚙️ Cargo.toml
-[KiB 2.173] ├──• 📄 DEV.txt
-[KiB 5.051] ├──• 📝 _gis.md
-[KiB 20.69] ├──• 📝 d.md
-[KiB 5.099] ├──• 📝 f.md
+[KiB 1.444] ├──• ⚙️ Cargo.toml
             ├──┬ 📂 src
-[KiB 3.458] │  ├──• 🦀 main.rs
+[  B 818.0] │  ├──• 🦀 main.rs
+            │  ├──┬ 📂 cli
+[KiB 1.698] │  │  ├──• 🦀 args.rs
+[KiB 5.346] │  │  └──• 🦀 mod.rs
             │  └──┬ 📂 lib
-[  B 206.0] │     ├──• 🦀 mod.rs
-[  B 852.0] │     ├──• 🦀 modele.rs
-[KiB 2.370] │     ├──• 🦀 procesor.rs
+[  B 207.0] │     ├──• 🦀 mod.rs
+[KiB 1.255] │     ├──• 🦀 modele.rs
+[KiB 2.639] │     ├──• 🦀 procesor.rs
             │     ├──┬ 📂 dekoder
-[  B 455.0] │     │  ├──• 🦀 filetype_cpg.rs
-[  B 688.0] │     │  ├──• 🦀 filetype_dbf_shp.rs
-[  B 717.0] │     │  ├──• 🦀 filetype_prj.rs
-[KiB 1.175] │     │  ├──• 🦀 filetype_shp.rs
-[  B 560.0] │     │  ├──• 🦀 filetype_shx_shp.rs
-[  B 540.0] │     │  ├──• 🦀 filetype_versiontxt.rs
-[KiB 2.264] │     │  └──• 🦀 mod.rs
+[  B 440.0] │     │  ├──• 🦀 filetype_cpg.rs
+[  B 656.0] │     │  ├──• 🦀 filetype_dbf_shp.rs
+[  B 727.0] │     │  ├──• 🦀 filetype_prj.rs
+[KiB 1.198] │     │  ├──• 🦀 filetype_shp.rs
+[  B 655.0] │     │  ├──• 🦀 filetype_shx_shp.rs
+[  B 521.0] │     │  ├──• 🦀 filetype_versiontxt.rs
+[KiB 3.078] │     │  └──• 🦀 mod.rs
             │     ├──┬ 📂 enkoder
-[KiB 1.546] │     │  ├──• 🦀 filetype_geojson.rs
-[  B 473.0] │     │  ├──• 🦀 filetype_rkyv.rs
-[KiB 2.021] │     │  ├──• 🦀 filetype_svg2.rs
-[KiB 3.138] │     │  ├──• 🦀 filetype_topojson.rs
-[  B 258.0] │     │  └──• 🦀 mod.rs
+[KiB 1.540] │     │  ├──• 🦀 filetype_geojson.rs
+[  B 457.0] │     │  ├──• 🦀 filetype_rkyv.rs
+[KiB 2.094] │     │  ├──• 🦀 filetype_svg2.rs
+[KiB 3.146] │     │  ├──• 🦀 filetype_topojson.rs
+[  B 368.0] │     │  └──• 🦀 mod.rs
             │     └──┬ 📂 transformacje
-[  B 458.0] │        ├──• 🦀 mod.rs
-[  B 313.0] │        ├──• 🦀 proj_dymaxion.rs
-[KiB 1.212] │        └──• 🦀 proj_wgs84.rs
+[  B 460.0] │        ├──• 🦀 mod.rs
+[  B 319.0] │        ├──• 🦀 proj_dymaxion.rs
+[KiB 1.486] │        └──• 🦀 proj_wgs84.rs
             └──┬ 📂 test
 [KiB 36.17]    ├──• 🌐 ne_10m_coastline.README.html
 [  B 12.00]    ├──• 📄 ne_10m_coastline.VERSION.txt

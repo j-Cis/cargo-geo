@@ -14,7 +14,9 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
             Geometria::LineString(pts) => json!({"type": "LineString", "coordinates": pts}),
             Geometria::Polygon(rings) => json!({"type": "Polygon", "coordinates": rings}),
             Geometria::MultiPoint(pts) => json!({"type": "MultiPoint", "coordinates": pts}),
-            Geometria::MultiLineString(lines) => json!({"type": "MultiLineString", "coordinates": lines}),
+            Geometria::MultiLineString(lines) => {
+                json!({"type": "MultiLineString", "coordinates": lines})
+            }
             Geometria::MultiPolygon(polys) => json!({"type": "MultiPolygon", "coordinates": polys}),
             //Geometria::GeometryCollection(_) => json!({}), // Puste dla uproszczenia w tym bloku
         };

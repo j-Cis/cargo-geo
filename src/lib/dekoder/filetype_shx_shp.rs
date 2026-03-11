@@ -1,17 +1,23 @@
-use anyhow::{bail, Result};
+use anyhow::Result;
 use std::path::Path;
 
-/// Weryfikuje obecność pliku indeksu (.shx).
-/// Plik ten jest niezbędny dla parsera do szybkiego przeskakiwania po rekordach.
-pub fn wczytaj(sciezka_shp: &Path) -> Result<()> {
-    let sciezka_shx = sciezka_shp.with_extension("shx");
-    
+pub fn wczytaj(sciezka_bazowa: &Path) -> Result<()> {
+    // Zmieniona nazwa argumentu na sciezka_bazowa, by uniknąć konfliktu nazw
+    let sciezka_shx = sciezka_bazowa.with_extension("shx");
+    let sciezka_dbf = sciezka_bazowa.with_extension("dbf");
+
     if !sciezka_shx.exists() {
-        bail!(
-            "Brak krytycznego pliku indeksu (.shx) dla warstwy: {}. Plik .shp nie może być poprawnie odczytany bez indeksu.", 
-            sciezka_shp.display()
-        );
+        return Err(anyhow::anyhow!(
+            "Brak krytycznego pliku .shx dla {}",
+            sciezka_bazowa.display()
+        ));
     }
-    
+    if !sciezka_dbf.exists() {
+        return Err(anyhow::anyhow!(
+            "Brak krytycznego pliku .dbf dla {}",
+            sciezka_bazowa.display()
+        ));
+    }
+
     Ok(())
 }

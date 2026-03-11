@@ -14,12 +14,12 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
         let mut geom_obj = match &obiekt.geometria {
             Geometria::Point(p) => json!({"type": "Point", "coordinates": [p.0, p.1]}),
             Geometria::MultiPoint(pts) => json!({"type": "MultiPoint", "coordinates": pts}),
-            
+
             Geometria::LineString(pts) => {
                 let arc_idx = arcs.len();
                 arcs.push(pts.clone());
                 json!({"type": "LineString", "arcs": [arc_idx]})
-            },
+            }
             Geometria::MultiLineString(lines) => {
                 let mut multi_arcs = Vec::new();
                 for line in lines {
@@ -28,7 +28,7 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
                     multi_arcs.push(vec![arc_idx]);
                 }
                 json!({"type": "MultiLineString", "arcs": multi_arcs})
-            },
+            }
             Geometria::Polygon(rings) => {
                 let mut poly_arcs = Vec::new();
                 for ring in rings {
@@ -37,7 +37,7 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
                     poly_arcs.push(vec![arc_idx]); // zewnętrzny/wewnętrzny pierścień = tablica łuków
                 }
                 json!({"type": "Polygon", "arcs": poly_arcs})
-            },
+            }
             Geometria::MultiPolygon(polys) => {
                 let mut multi_poly_arcs = Vec::new();
                 for poly in polys {
@@ -50,14 +50,14 @@ pub fn zapisz(warstwa: &WarstwaWektorowa, sciezka: &Path) -> Result<()> {
                     multi_poly_arcs.push(poly_arcs);
                 }
                 json!({"type": "MultiPolygon", "arcs": multi_poly_arcs})
-            },
+            }
         };
 
         // W TopoJSON właściwości "properties" lądują bezpośrednio na równi z "type" i "arcs"
-        geom_obj.as_object_mut().unwrap().insert(
-            "properties".to_string(),
-            json!(obiekt.atrybuty),
-        );
+        // W TopoJSON właściwości "properties" lądują bezpośrednio na równi z "type" i "arcs"
+        if let Some(obj) = geom_obj.as_object_mut() {
+            obj.insert("properties".to_string(), json!(obiekt.atrybuty));
+        }
 
         geometries.push(geom_obj);
     }

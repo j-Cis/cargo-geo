@@ -34,18 +34,24 @@ pub struct SurowyObiekt {
 pub struct CzytnikGis;
 
 impl CzytnikGis {
-    pub fn wczytaj_warstwe(sciezka_bazowa: &Path, konf: &Konfiguracja) -> Result<Vec<SurowyObiekt>> {
+    pub fn wczytaj_warstwe(
+        sciezka_bazowa: &Path,
+        konf: &Konfiguracja,
+    ) -> Result<Vec<SurowyObiekt>> {
         // Zabezpieczenie: jeśli pominiesz główny rdzeń, aplikacja przejdzie pomyślnie, ale zwróci 0 elementów
-        if !konf.select_shp_shx_dbf { return Ok(Vec::new()); }
+        if !konf.select_shp_shx_dbf {
+            return Ok(Vec::new());
+        }
 
         // Odczyt opcjonalnych plików metadanych
-        if konf.select_prj { 
+        if konf.select_prj {
             let _ = wczytaj_prj(sciezka_bazowa); // Zostawiamy ew. błąd walidacji
         }
-        
+
         wczytaj_shpshx(sciezka_bazowa)?; // Obowiązkowy jeśli rdzeń włączony
 
-        let _wersja = if konf.select_version_txt {
+        let _wersja = if konf.select_versiontxt {
+            // <-- TUTAJ ZMIANA NAZWY
             wczytaj_versiontxt(sciezka_bazowa).unwrap_or(konf.in_version_fallback.clone())
         } else {
             konf.in_version_fallback.clone()
@@ -57,7 +63,7 @@ impl CzytnikGis {
         } else {
             konf.in_encoding_fallback.clone() // UTF-8 (lub inna z CLI)
         };
-        
+
         // Czytanie rdzenia
         let mut reader = shapefile::Reader::from_path(sciezka_bazowa)
             .with_context(|| format!("Nie udało się otworzyć SHP: {}", sciezka_bazowa.display()))?;
@@ -75,12 +81,18 @@ impl CzytnikGis {
                         });
                     }
                 }
-                Err(_) => { uszkodzone += 1; }
+                Err(_) => {
+                    uszkodzone += 1;
+                }
             }
         }
 
         if uszkodzone > 0 {
-            eprintln!("  [!] {}: Pominięto {} uszkodzonych rekordów.", sciezka_bazowa.display(), uszkodzone);
+            eprintln!(
+                "  [!] {}: Pominięto {} uszkodzonych rekordów.",
+                sciezka_bazowa.display(),
+                uszkodzone
+            );
         }
 
         Ok(obiekty)
