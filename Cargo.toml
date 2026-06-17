@@ -21,7 +21,7 @@ resolver = "3"
 edition = "2024"
 
 [dependencies]
-rkyv = { version = "0.8.15", features = ["bytecheck", "std"] }
+rkyv = { version = "0.8.16", features = ["bytecheck", "std"] }
 rancor = "0.1.1"
 
 # Przetwarzanie danych (LIB)
